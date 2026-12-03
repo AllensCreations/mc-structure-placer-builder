@@ -376,7 +376,7 @@ export default function HomePage() {
                       className="mc-inset flex flex-col gap-3 p-3 sm:flex-row sm:items-center"
                     >
                       <label
-                        title="Upload custom PNG icon"
+                        title="Upload custom icon (auto-converted to 16x16 PNG)"
                         className="mc-btn-stone relative flex h-12 w-12 shrink-0 cursor-pointer items-center justify-center overflow-hidden"
                       >
                         <img

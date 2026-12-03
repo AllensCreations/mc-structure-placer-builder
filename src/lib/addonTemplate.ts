@@ -18,6 +18,31 @@ export function generateDevNamespace(): string {
   return out;
 }
 
+/**
+ * Resizes an uploaded image file to an exact square PNG (e.g. 16x16 for item icons).
+ */
+async function resizeImageToPng(file: File, size: number): Promise<ArrayBuffer> {
+  const bitmap = await createImageBitmap(file);
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) {
+    bitmap.close();
+    return file.arrayBuffer();
+  }
+  ctx.imageSmoothingEnabled = false;
+  ctx.clearRect(0, 0, size, size);
+  ctx.drawImage(bitmap, 0, 0, size, size);
+  bitmap.close();
+
+  const blob = await new Promise<Blob | null>((resolve) =>
+    canvas.toBlob(resolve, "image/png")
+  );
+  if (!blob) return file.arrayBuffer();
+  return blob.arrayBuffer();
+}
+
 export interface AddonBuildOptions {
   packName: string;
   author: string;
@@ -384,9 +409,9 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
     )
   );
 
-  // Pack icons
+  // Pack icons (64x64 PNG)
   const packIconBuffer = options.packIconFile
-    ? await options.packIconFile.arrayBuffer()
+    ? await resizeImageToPng(options.packIconFile, 64)
     : options.defaultBlueprintPng;
   bp.file("pack_icon.png", packIconBuffer);
   rp.file("pack_icon.png", packIconBuffer);
@@ -439,7 +464,7 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
     let iconKey = "aln_struct_blueprint";
     if (entry.iconFile) {
       iconKey = `aln_struct_${entry.slug}`;
-      const iconBytes = await entry.iconFile.arrayBuffer();
+      const iconBytes = await resizeImageToPng(entry.iconFile, 16);
       rp.file(`textures/items/${iconKey}.png`, iconBytes);
       textureData[iconKey] = { textures: `textures/items/${iconKey}` };
     }
