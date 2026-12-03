@@ -251,30 +251,22 @@ function handleStructureUse(player, block, blockFace, structureId) {
   }
 }
 
-world.beforeEvents.itemUseOn.subscribe((ev) => {
-  const { itemStack, source, block, blockFace } = ev;
-  if (!itemStack || !source) return;
-
-  if (itemStack.typeId === UNDO_ITEM_ID) {
-    ev.cancel = true;
-    system.run(() => undoLastPlacement(source));
-    return;
-  }
-
-  if (itemStack.typeId.startsWith(STRUCTURE_PREFIX)) {
-    ev.cancel = true;
-    const structureId = itemStack.typeId;
-    system.run(() => handleStructureUse(source, block, blockFace, structureId));
-  }
-});
-
-world.beforeEvents.itemUse.subscribe((ev) => {
+world.afterEvents.itemUse.subscribe((ev) => {
   const { itemStack, source } = ev;
   if (!itemStack || !source) return;
 
   if (itemStack.typeId === UNDO_ITEM_ID) {
-    ev.cancel = true;
-    system.run(() => undoLastPlacement(source));
+    undoLastPlacement(source);
+    return;
+  }
+
+  if (itemStack.typeId.startsWith(STRUCTURE_PREFIX)) {
+    const hit = source.getBlockFromViewDirection({ maxDistance: 12 });
+    if (!hit) {
+      source.onScreenDisplay.setActionBar("§cAim at a block within 12 blocks.");
+      return;
+    }
+    handleStructureUse(source, hit.block, hit.face, itemStack.typeId);
   }
 });
 `;
