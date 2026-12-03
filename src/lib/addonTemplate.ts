@@ -60,11 +60,12 @@ export function toDisplayName(rawName: string): string {
 function buildMainJs(consumeInSurvival: boolean, includeEntities: boolean): string {
   return `import {
   world,
-  system,
   GameMode,
   StructureRotation,
   StructureSaveMode,
   Direction,
+  EntityEquippableComponent,
+  EquipmentSlot,
 } from "@minecraft/server";
 
 const STRUCTURE_PREFIX = "aln_struct:";
@@ -141,15 +142,15 @@ function spawnBoundingBoxPreview(dimension, origin, size) {
 
 function consumeHeldItem(player) {
   if (!CONSUME_IN_SURVIVAL || player.getGameMode() === GameMode.Creative) return;
-  const equippable = player.getComponent("minecraft:equippable");
+  const equippable = player.getComponent(EntityEquippableComponent.componentId);
   if (!equippable) return;
-  const held = equippable.getEquipment("Mainhand");
+  const held = equippable.getEquipment(EquipmentSlot.Mainhand);
   if (!held) return;
   if (held.amount > 1) {
     held.amount -= 1;
-    equippable.setEquipment("Mainhand", held);
+    equippable.setEquipment(EquipmentSlot.Mainhand, held);
   } else {
-    equippable.setEquipment("Mainhand", undefined);
+    equippable.setEquipment(EquipmentSlot.Mainhand, undefined);
   }
 }
 
@@ -469,5 +470,6 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   rp.file("texts/languages.json", JSON.stringify(["en_US"], null, 2));
   rp.file("texts/en_US.lang", langLines.join("\n") + "\n");
 
-  return zip.generateAsync({ type: "blob" });
+  const bytes = await zip.generateAsync({ type: "uint8array" });
+  return new Blob([bytes.buffer as ArrayBuffer], { type: "application/octet-stream" });
 }
