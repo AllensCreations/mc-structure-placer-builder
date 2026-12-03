@@ -1,26 +1,66 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #141619;
+  --foreground: #f2f4f7;
 }
 
 body {
-  background: var(--background);
+  background-color: #141619;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 24px 24px;
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.mc-panel {
+  background-color: #26292e;
+  border: 3px solid #0e1012;
+  box-shadow:
+    inset 3px 3px 0 #3f444d,
+    inset -3px -3px 0 #181a1e;
+}
+
+.mc-inset {
+  background-color: #17191c;
+  border: 2px solid #0b0c0e;
+  box-shadow:
+    inset 2px 2px 0 #0e1012,
+    inset -2px -2px 0 #2b2f36;
+}
+
+.mc-btn-green {
+  background-color: #3c8527;
+  color: #ffffff;
+  border: 3px solid #12240d;
+  box-shadow:
+    inset 3px 3px 0 #6cc349,
+    inset -3px -3px 0 #265918;
+  text-shadow: 2px 2px 0 #1b3d11;
+}
+
+.mc-btn-green:hover:not(:disabled) {
+  background-color: #469a2e;
+}
+
+.mc-btn-green:active:not(:disabled) {
+  box-shadow:
+    inset 3px 3px 0 #265918,
+    inset -3px -3px 0 #6cc349;
+  transform: translateY(1px);
+}
+
+.mc-btn-stone {
+  background-color: #3c4048;
+  color: #e5e7eb;
+  border: 2px solid #111316;
+  box-shadow:
+    inset 2px 2px 0 #585e6a,
+    inset -2px -2px 0 #25282d;
+}
+
+.mc-pixel {
+  image-rendering: pixelated;
 }
