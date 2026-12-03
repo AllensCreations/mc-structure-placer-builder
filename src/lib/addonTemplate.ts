@@ -49,6 +49,7 @@ export interface AddonBuildOptions {
   author: string;
   description: string;
   namespace?: string;
+  expansionMode?: boolean;
   consumeInSurvival: boolean;
   includeEntities: boolean;
   stripStructureBlocks?: boolean;
@@ -57,6 +58,8 @@ export interface AddonBuildOptions {
   defaultBlueprintPng: ArrayBuffer;
   defaultUndoPng: ArrayBuffer;
 }
+
+const CORE_BP_UUID = "b8c4e120-7f1a-4c3e-9a21-5d8e3f10a101";
 
 /**
  * Converts a filename into a valid Minecraft Bedrock identifier slug.
@@ -374,19 +377,46 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
     (options.namespace ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 5) ||
     generateDevNamespace();
 
-  bp.file(
-    "manifest.json",
-    JSON.stringify(
-      {
-        format_version: 2,
-        header: {
-          name: `${packName} BP (v1.0.0)`,
-          description: `${description} by ${author}`,
-          uuid: bpHeaderUuid,
-          version: [1, 0, 0],
-          min_engine_version: [1, 26, 60],
-        },
-        modules: [
+  const isExpansion = options.expansionMode !== false;
+
+  const bpDependencies: Array<Record<string, unknown>> = [
+    {
+      uuid: rpHeaderUuid,
+      version: [1, 0, 0],
+    },
+  ];
+  if (isExpansion) {
+    bpDependencies.push({
+      uuid: CORE_BP_UUID,
+      version: [1, 0, 0],
+    });
+  } else {
+    bpDependencies.push({
+      module_name: "@minecraft/server",
+      version: "2.11.0",
+    });
+  }
+
+  const bpManifest: Record<string, unknown> = {
+    format_version: 2,
+    header: {
+      name: `${packName} BP (v1.0.0)`,
+      description: isExpansion
+        ? `${description} (Requires ALN:StructurePlacer) by ${author}`
+        : `${description} by ${author}`,
+      uuid: bpHeaderUuid,
+      version: [1, 0, 0],
+      min_engine_version: [1, 26, 60],
+    },
+    modules: isExpansion
+      ? [
+          {
+            type: "data",
+            uuid: bpScriptUuid,
+            version: [1, 0, 0],
+          },
+        ]
+      : [
           {
             type: "script",
             language: "javascript",
@@ -395,26 +425,15 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
             version: [1, 0, 0],
           },
         ],
-        dependencies: [
-          {
-            uuid: rpHeaderUuid,
-            version: [1, 0, 0],
-          },
-          {
-            module_name: "@minecraft/server",
-            version: "2.11.0",
-          },
-        ],
-        metadata: {
-          authors: [author],
-          product_type: "addon",
-          version: "1.0.0",
-        },
-      },
-      null,
-      2
-    )
-  );
+    dependencies: bpDependencies,
+    metadata: {
+      authors: [author],
+      product_type: "addon",
+      version: "1.0.0",
+    },
+  };
+
+  bp.file("manifest.json", JSON.stringify(bpManifest, null, 2));
 
   rp.file(
     "manifest.json",
@@ -453,46 +472,46 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   bp.file("pack_icon.png", packIconBuffer);
   rp.file("pack_icon.png", packIconBuffer);
 
-  // Script
-  bp.file("scripts/main.js", buildMainJs(options.consumeInSurvival, options.includeEntities, ns));
-  bp.file(
-    "scripts/lib/README.md",
-    `# ${packName} Scripts\n\nPlaces bundled .mcstructure files as custom ${ns}:* items with automatic N/E/S/W rotation, sneak particle preview, and per-player undo.\n`
-  );
+  const textureData: Record<string, { textures: string }> = {
+    aln_struct_blueprint: { textures: "textures/items/aln_struct_blueprint" },
+  };
+  rp.file("textures/items/aln_struct_blueprint.png", options.defaultBlueprintPng);
 
-  // Undo tool
-  bp.file(
-    "items/undo_tool.json",
-    JSON.stringify(
-      {
-        format_version: "1.26.60",
-        "minecraft:item": {
-          description: {
-            identifier: `${ns}:undo_tool`,
-            menu_category: { category: "items" },
-          },
-          components: {
-            "minecraft:max_stack_size": 1,
-            "minecraft:icon": "aln_struct_undo",
-            "minecraft:display_name": {
-              value: `item.${ns}:undo_tool.name`,
+  const langLines: string[] = [];
+
+  if (!isExpansion) {
+    bp.file("scripts/main.js", buildMainJs(options.consumeInSurvival, options.includeEntities, ns));
+    bp.file(
+      "scripts/lib/README.md",
+      `# ${packName} Scripts\n\nPlaces bundled .mcstructure files as custom ${ns}:* items with automatic N/E/S/W rotation, sneak particle preview, and per-player undo.\n`
+    );
+    bp.file(
+      "items/undo_tool.json",
+      JSON.stringify(
+        {
+          format_version: "1.26.60",
+          "minecraft:item": {
+            description: {
+              identifier: `${ns}:undo_tool`,
+              menu_category: { category: "items" },
+            },
+            components: {
+              "minecraft:max_stack_size": 1,
+              "minecraft:icon": "aln_struct_undo",
+              "minecraft:display_name": {
+                value: `item.${ns}:undo_tool.name`,
+              },
             },
           },
         },
-      },
-      null,
-      2
-    )
-  );
-
-  const textureData: Record<string, { textures: string }> = {
-    aln_struct_blueprint: { textures: "textures/items/aln_struct_blueprint" },
-    aln_struct_undo: { textures: "textures/items/aln_struct_undo" },
-  };
-  rp.file("textures/items/aln_struct_blueprint.png", options.defaultBlueprintPng);
-  rp.file("textures/items/aln_struct_undo.png", options.defaultUndoPng);
-
-  const langLines: string[] = [`item.${ns}:undo_tool.name=§cUndo Last Structure`];
+        null,
+        2
+      )
+    );
+    textureData.aln_struct_undo = { textures: "textures/items/aln_struct_undo" };
+    rp.file("textures/items/aln_struct_undo.png", options.defaultUndoPng);
+    langLines.push(`item.${ns}:undo_tool.name=§cUndo Last Structure`);
+  }
 
   for (const entry of options.structures) {
     const rawStructBytes = await entry.file.arrayBuffer();

@@ -26,6 +26,7 @@ export default function HomePage() {
   const [description, setDescription] = useState(
     "Custom .mcstructure placer addon with N/E/S/W rotation, sneak preview, and undo."
   );
+  const [expansionMode, setExpansionMode] = useState(true);
   const [consumeInSurvival, setConsumeInSurvival] = useState(true);
   const [includeEntities, setIncludeEntities] = useState(true);
   const [stripStructureBlocks, setStripStructureBlocks] = useState(true);
@@ -141,6 +142,7 @@ export default function HomePage() {
         author,
         description,
         namespace: ns,
+        expansionMode,
         consumeInSurvival,
         includeEntities,
         stripStructureBlocks,
@@ -165,9 +167,9 @@ export default function HomePage() {
       URL.revokeObjectURL(url);
 
       setStatusMessage(
-        `Built ${safeFileName}.mcaddon (namespace: ${ns}) with ${structures.length} structure item${
-          structures.length === 1 ? "" : "s"
-        } + Undo tool!`
+        `Built ${safeFileName}.mcaddon (namespace: ${ns}, ${
+          expansionMode ? "Expansion — requires ALN:StructurePlacer" : "Standalone"
+        }) with ${structures.length} structure item${structures.length === 1 ? "" : "s"}!`
       );
     } catch (err) {
       setErrorMessage(
@@ -295,6 +297,15 @@ export default function HomePage() {
               </div>
 
               <div className="space-y-2 pt-3 border-t-2 border-[#16181c]">
+                <label className="flex items-center justify-between text-xs text-amber-300 font-bold cursor-pointer">
+                  <span>Expansion Pack (Requires CurseForge Core)</span>
+                  <input
+                    type="checkbox"
+                    checked={expansionMode}
+                    onChange={(e) => setExpansionMode(e.target.checked)}
+                    className="h-4 w-4 accent-[#6cc349]"
+                  />
+                </label>
                 <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
                   <span>Consume item in Survival</span>
                   <input
