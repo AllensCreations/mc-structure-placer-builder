@@ -175,7 +175,13 @@ export default function HomePage() {
             <p className="mt-1 text-sm text-slate-400">
               Upload multiple <code className="text-sky-300">.mcstructure</code> files and
               instantly download a ready-to-play Minecraft Bedrock{" "}
-              <code className="text-sky-300">.mcaddon</code>.
+              <code className="text-sky-300">.mcaddon</code>. Export{" "}
+              <code className="text-sky-300">.mcstructure</code> files from a Bedrock
+              Structure Block or download them from community builders.
+            </p>
+            <p className="mt-2 text-xs text-amber-300/90">
+              Disclaimer: Always back up your world before placing large structures.
+              Unofficial community tool — not affiliated with Mojang or Microsoft.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-xs text-slate-300">
