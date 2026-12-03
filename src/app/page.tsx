@@ -26,9 +26,6 @@ export default function HomePage() {
   const [description, setDescription] = useState(
     "Custom .mcstructure placer addon with N/E/S/W rotation, sneak preview, and undo."
   );
-  const [expansionMode, setExpansionMode] = useState(true);
-  const [consumeInSurvival, setConsumeInSurvival] = useState(true);
-  const [includeEntities, setIncludeEntities] = useState(true);
   const [stripStructureBlocks, setStripStructureBlocks] = useState(true);
   const [packIconFile, setPackIconFile] = useState<File | null>(null);
   const [packIconPreview, setPackIconPreview] = useState<string | null>(null);
@@ -122,19 +119,12 @@ export default function HomePage() {
     setStatusMessage(null);
 
     try {
-      const [blueprintRes, undoRes] = await Promise.all([
-        fetch("/assets/aln_struct_blueprint.png"),
-        fetch("/assets/aln_struct_undo.png"),
-      ]);
-
-      if (!blueprintRes.ok || !undoRes.ok) {
-        throw new Error("Failed to load default addon icon assets.");
+      const blueprintRes = await fetch("/assets/aln_struct_blueprint.png");
+      if (!blueprintRes.ok) {
+        throw new Error("Failed to load default addon icon asset.");
       }
 
-      const [defaultBlueprintPng, defaultUndoPng] = await Promise.all([
-        blueprintRes.arrayBuffer(),
-        undoRes.arrayBuffer(),
-      ]);
+      const defaultBlueprintPng = await blueprintRes.arrayBuffer();
 
       const ns = generateDevNamespace();
       const blob = await generateMcaddon({
@@ -142,14 +132,10 @@ export default function HomePage() {
         author,
         description,
         namespace: ns,
-        expansionMode,
-        consumeInSurvival,
-        includeEntities,
         stripStructureBlocks,
         packIconFile,
         structures,
         defaultBlueprintPng,
-        defaultUndoPng,
       });
 
       const safeFileName =
@@ -167,9 +153,9 @@ export default function HomePage() {
       URL.revokeObjectURL(url);
 
       setStatusMessage(
-        `Built ${safeFileName}.mcaddon (namespace: ${ns}, ${
-          expansionMode ? "Expansion — requires ALN:StructurePlacer" : "Standalone"
-        }) with ${structures.length} structure item${structures.length === 1 ? "" : "s"}!`
+        `Built ${safeFileName}.mcaddon (namespace: ${ns}, Expansion Pack) with ${structures.length} structure item${
+          structures.length === 1 ? "" : "s"
+        }! Enable ALN:StructurePlacer from CurseForge in the same world.`
       );
     } catch (err) {
       setErrorMessage(
@@ -225,6 +211,23 @@ export default function HomePage() {
                 <RotateCcw className="h-4 w-4 shrink-0" /> Built-in Undo Tool
               </span>
             </div>
+          </div>
+
+          <div className="mt-4 border-2 border-amber-500/60 bg-amber-950/40 p-3 text-xs text-amber-100">
+            <span className="font-bold uppercase text-amber-300">
+              Required Rule — Core Addon Needed:{" "}
+            </span>
+            Packs built here are <strong>Expansion Packs</strong> and will not place
+            structures on their own. Download and enable the official{" "}
+            <strong>ALN:StructurePlacer</strong> addon first:{" "}
+            <a
+              href="https://www.curseforge.com/minecraft-bedrock/addons/aln-structureplacer"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-bold text-[#6cc349] underline hover:text-emerald-300"
+            >
+              https://www.curseforge.com/minecraft-bedrock/addons/aln-structureplacer
+            </a>
           </div>
         </header>
 
@@ -297,33 +300,6 @@ export default function HomePage() {
               </div>
 
               <div className="space-y-2 pt-3 border-t-2 border-[#16181c]">
-                <label className="flex items-center justify-between text-xs text-amber-300 font-bold cursor-pointer">
-                  <span>Expansion Pack (Requires CurseForge Core)</span>
-                  <input
-                    type="checkbox"
-                    checked={expansionMode}
-                    onChange={(e) => setExpansionMode(e.target.checked)}
-                    className="h-4 w-4 accent-[#6cc349]"
-                  />
-                </label>
-                <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
-                  <span>Consume item in Survival</span>
-                  <input
-                    type="checkbox"
-                    checked={consumeInSurvival}
-                    onChange={(e) => setConsumeInSurvival(e.target.checked)}
-                    className="h-4 w-4 accent-[#6cc349]"
-                  />
-                </label>
-                <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
-                  <span>Include entities</span>
-                  <input
-                    type="checkbox"
-                    checked={includeEntities}
-                    onChange={(e) => setIncludeEntities(e.target.checked)}
-                    className="h-4 w-4 accent-[#6cc349]"
-                  />
-                </label>
                 <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
                   <span>Auto-remove Structure Blocks</span>
                   <input
