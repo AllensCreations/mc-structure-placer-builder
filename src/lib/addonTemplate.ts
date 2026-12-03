@@ -1,4 +1,5 @@
 import JSZip from "jszip";
+import { stripStructureBlocksFromMcstructure } from "./mcstructureNbt";
 
 export interface StructureEntry {
   id: string;
@@ -50,6 +51,7 @@ export interface AddonBuildOptions {
   namespace?: string;
   consumeInSurvival: boolean;
   includeEntities: boolean;
+  stripStructureBlocks?: boolean;
   packIconFile?: File | null;
   structures: StructureEntry[];
   defaultBlueprintPng: ArrayBuffer;
@@ -493,7 +495,11 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   const langLines: string[] = [`item.${ns}:undo_tool.name=§cUndo Last Structure`];
 
   for (const entry of options.structures) {
-    const structBytes = await entry.file.arrayBuffer();
+    const rawStructBytes = await entry.file.arrayBuffer();
+    const structBytes =
+      options.stripStructureBlocks !== false
+        ? stripStructureBlocksFromMcstructure(rawStructBytes)
+        : rawStructBytes;
     bp.file(`structures/${ns}/${entry.slug}.mcstructure`, structBytes);
 
     let iconKey = "aln_struct_blueprint";

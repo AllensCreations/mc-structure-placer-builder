@@ -28,6 +28,7 @@ export default function HomePage() {
   );
   const [consumeInSurvival, setConsumeInSurvival] = useState(true);
   const [includeEntities, setIncludeEntities] = useState(true);
+  const [stripStructureBlocks, setStripStructureBlocks] = useState(true);
   const [packIconFile, setPackIconFile] = useState<File | null>(null);
   const [packIconPreview, setPackIconPreview] = useState<string | null>(null);
   const [structures, setStructures] = useState<StructureEntry[]>([]);
@@ -142,6 +143,7 @@ export default function HomePage() {
         namespace: ns,
         consumeInSurvival,
         includeEntities,
+        stripStructureBlocks,
         packIconFile,
         structures,
         defaultBlueprintPng,
@@ -308,6 +310,15 @@ export default function HomePage() {
                     type="checkbox"
                     checked={includeEntities}
                     onChange={(e) => setIncludeEntities(e.target.checked)}
+                    className="h-4 w-4 accent-[#6cc349]"
+                  />
+                </label>
+                <label className="flex items-center justify-between text-xs text-slate-200 cursor-pointer">
+                  <span>Auto-remove Structure Blocks</span>
+                  <input
+                    type="checkbox"
+                    checked={stripStructureBlocks}
+                    onChange={(e) => setStripStructureBlocks(e.target.checked)}
                     className="h-4 w-4 accent-[#6cc349]"
                   />
                 </label>
