@@ -13,6 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
+  generateDevNamespace,
   generateMcaddon,
   toDisplayName,
   toValidSlug,
@@ -119,10 +120,12 @@ export default function HomePage() {
         undoRes.arrayBuffer(),
       ]);
 
+      const ns = generateDevNamespace();
       const blob = await generateMcaddon({
         packName,
         author,
         description,
+        namespace: ns,
         consumeInSurvival,
         includeEntities,
         packIconFile,
@@ -146,7 +149,7 @@ export default function HomePage() {
       URL.revokeObjectURL(url);
 
       setStatusMessage(
-        `Built ${safeFileName}.mcaddon with ${structures.length} structure item${
+        `Built ${safeFileName}.mcaddon (namespace: ${ns}) with ${structures.length} structure item${
           structures.length === 1 ? "" : "s"
         } + Undo tool!`
       );
@@ -383,7 +386,7 @@ export default function HomePage() {
                         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                           <span className="truncate">{entry.file.name}</span>
                           <span>•</span>
-                          <code className="text-sky-400">alnsp:{entry.slug}</code>
+                          <code className="text-sky-400">&lt;ns&gt;:{entry.slug}</code>
                           <span>•</span>
                           <span>{(entry.file.size / 1024).toFixed(1)} KB</span>
                         </div>

@@ -9,10 +9,20 @@ export interface StructureEntry {
   iconPreviewUrl?: string | null;
 }
 
+export function generateDevNamespace(): string {
+  const letters = "abcdefghijklmnopqrstuvwxyz";
+  let out = "";
+  for (let i = 0; i < 5; i += 1) {
+    out += letters[Math.floor(Math.random() * letters.length)];
+  }
+  return out;
+}
+
 export interface AddonBuildOptions {
   packName: string;
   author: string;
   description: string;
+  namespace?: string;
   consumeInSurvival: boolean;
   includeEntities: boolean;
   packIconFile?: File | null;
@@ -57,7 +67,7 @@ export function toDisplayName(rawName: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase()) || "Custom Structure";
 }
 
-function buildMainJs(consumeInSurvival: boolean, includeEntities: boolean): string {
+function buildMainJs(consumeInSurvival: boolean, includeEntities: boolean, namespace: string): string {
   return `import {
   world,
   GameMode,
@@ -68,8 +78,8 @@ function buildMainJs(consumeInSurvival: boolean, includeEntities: boolean): stri
   EquipmentSlot,
 } from "@minecraft/server";
 
-const STRUCTURE_PREFIX = "alnsp:";
-const UNDO_ITEM_ID = "alnsp:undo_tool";
+const STRUCTURE_PREFIX = "${namespace}:";
+const UNDO_ITEM_ID = "${namespace}:undo_tool";
 const MAX_UNDO_HISTORY = 5;
 const CONSUME_IN_SURVIVAL = ${consumeInSurvival ? "true" : "false"};
 const INCLUDE_ENTITIES = ${includeEntities ? "true" : "false"};
@@ -298,6 +308,9 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   const description =
     options.description.trim() ||
     "Custom .mcstructure placer addon built with MC Structure Placer Builder.";
+  const ns =
+    (options.namespace ?? "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 5) ||
+    generateDevNamespace();
 
   bp.file(
     "manifest.json",
@@ -379,10 +392,10 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   rp.file("pack_icon.png", packIconBuffer);
 
   // Script
-  bp.file("scripts/main.js", buildMainJs(options.consumeInSurvival, options.includeEntities));
+  bp.file("scripts/main.js", buildMainJs(options.consumeInSurvival, options.includeEntities, ns));
   bp.file(
     "scripts/lib/README.md",
-    `# ${packName} Scripts\n\nPlaces bundled .mcstructure files as custom aln_struct:* items with automatic N/E/S/W rotation, sneak particle preview, and per-player undo.\n`
+    `# ${packName} Scripts\n\nPlaces bundled .mcstructure files as custom ${ns}:* items with automatic N/E/S/W rotation, sneak particle preview, and per-player undo.\n`
   );
 
   // Undo tool
@@ -393,14 +406,14 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
         format_version: "1.26.60",
         "minecraft:item": {
           description: {
-            identifier: "alnsp:undo_tool",
+            identifier: `${ns}:undo_tool`,
             menu_category: { category: "items" },
           },
           components: {
             "minecraft:max_stack_size": 1,
             "minecraft:icon": "aln_struct_undo",
             "minecraft:display_name": {
-              value: "item.alnsp:undo_tool.name",
+              value: `item.${ns}:undo_tool.name`,
             },
           },
         },
@@ -417,11 +430,11 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   rp.file("textures/items/aln_struct_blueprint.png", options.defaultBlueprintPng);
   rp.file("textures/items/aln_struct_undo.png", options.defaultUndoPng);
 
-  const langLines: string[] = ["item.alnsp:undo_tool.name=§cUndo Last Structure"];
+  const langLines: string[] = [`item.${ns}:undo_tool.name=§cUndo Last Structure`];
 
   for (const entry of options.structures) {
     const structBytes = await entry.file.arrayBuffer();
-    bp.file(`structures/alnsp/${entry.slug}.mcstructure`, structBytes);
+    bp.file(`structures/${ns}/${entry.slug}.mcstructure`, structBytes);
 
     let iconKey = "aln_struct_blueprint";
     if (entry.iconFile) {
@@ -438,14 +451,14 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
           format_version: "1.26.60",
           "minecraft:item": {
             description: {
-              identifier: `alnsp:${entry.slug}`,
+              identifier: `${ns}:${entry.slug}`,
               menu_category: { category: "items" },
             },
             components: {
               "minecraft:max_stack_size": 64,
               "minecraft:icon": iconKey,
               "minecraft:display_name": {
-                value: `item.alnsp:${entry.slug}.name`,
+                value: `item.${ns}:${entry.slug}.name`,
               },
             },
           },
@@ -455,7 +468,7 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
       )
     );
 
-    langLines.push(`item.alnsp:${entry.slug}.name=§bStructure: ${entry.displayName}`);
+    langLines.push(`item.${ns}:${entry.slug}.name=§bStructure: ${entry.displayName}`);
   }
 
   rp.file(
