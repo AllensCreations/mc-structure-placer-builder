@@ -383,7 +383,7 @@ export default function HomePage() {
                         <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
                           <span className="truncate">{entry.file.name}</span>
                           <span>•</span>
-                          <code className="text-sky-400">aln_struct:{entry.slug}</code>
+                          <code className="text-sky-400">alnsp:{entry.slug}</code>
                           <span>•</span>
                           <span>{(entry.file.size / 1024).toFixed(1)} KB</span>
                         </div>

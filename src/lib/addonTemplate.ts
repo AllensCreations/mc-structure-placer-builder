@@ -68,8 +68,8 @@ function buildMainJs(consumeInSurvival: boolean, includeEntities: boolean): stri
   EquipmentSlot,
 } from "@minecraft/server";
 
-const STRUCTURE_PREFIX = "aln_struct:";
-const UNDO_ITEM_ID = "aln_struct:undo_tool";
+const STRUCTURE_PREFIX = "alnsp:";
+const UNDO_ITEM_ID = "alnsp:undo_tool";
 const MAX_UNDO_HISTORY = 5;
 const CONSUME_IN_SURVIVAL = ${consumeInSurvival ? "true" : "false"};
 const INCLUDE_ENTITIES = ${includeEntities ? "true" : "false"};
@@ -177,30 +177,34 @@ function undoLastPlacement(player) {
 }
 
 function handleStructureUse(player, block, blockFace, structureId) {
+  const packIds = world.structureManager.getPackStructureIds();
   const structure = world.structureManager.get(structureId);
-  if (!structure) {
+  if (!structure && !packIds.includes(structureId)) {
     player.onScreenDisplay.setActionBar(\`§cStructure not found: \${structureId}\`);
     return;
   }
 
   const origin = getPlacementOrigin(block.location, blockFace);
   const { cardinal, rotation } = getCardinalRotation(player.getRotation().y);
-  const rotatedSize = getRotatedSize(structure.size, rotation);
+  const baseSize = structure?.size ?? { x: 5, y: 5, z: 5 };
+  const rotatedSize = getRotatedSize(baseSize, rotation);
   const shortName = structureId.replace(STRUCTURE_PREFIX, "");
 
   if (player.isSneaking) {
     spawnBoundingBoxPreview(player.dimension, origin, rotatedSize);
+    const sizeLabel = structure ? \`\${rotatedSize.x}x\${rotatedSize.y}x\${rotatedSize.z}\` : "pack";
     player.onScreenDisplay.setActionBar(
-      \`§bPreview: §f\${shortName} §7(\${rotatedSize.x}x\${rotatedSize.y}x\${rotatedSize.z}) §e[\${cardinal}]\`
+      \`§bPreview: §f\${shortName} §7(\${sizeLabel}) §e[\${cardinal}]\`
     );
     return;
   }
 
   const undoId = \`aln_undo:\${player.id.slice(-8)}_\${Date.now()}\`;
+  const undoSpan = structure ? rotatedSize : { x: 16, y: 16, z: 16 };
   const end = {
-    x: origin.x + rotatedSize.x - 1,
-    y: origin.y + rotatedSize.y - 1,
-    z: origin.z + rotatedSize.z - 1,
+    x: origin.x + undoSpan.x - 1,
+    y: origin.y + undoSpan.y - 1,
+    z: origin.z + undoSpan.z - 1,
   };
 
   let savedUndo = false;
@@ -389,14 +393,14 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
         format_version: "1.26.60",
         "minecraft:item": {
           description: {
-            identifier: "aln_struct:undo_tool",
+            identifier: "alnsp:undo_tool",
             menu_category: { category: "items" },
           },
           components: {
             "minecraft:max_stack_size": 1,
             "minecraft:icon": "aln_struct_undo",
             "minecraft:display_name": {
-              value: "item.aln_struct:undo_tool.name",
+              value: "item.alnsp:undo_tool.name",
             },
           },
         },
@@ -413,11 +417,11 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
   rp.file("textures/items/aln_struct_blueprint.png", options.defaultBlueprintPng);
   rp.file("textures/items/aln_struct_undo.png", options.defaultUndoPng);
 
-  const langLines: string[] = ["item.aln_struct:undo_tool.name=§cUndo Last Structure"];
+  const langLines: string[] = ["item.alnsp:undo_tool.name=§cUndo Last Structure"];
 
   for (const entry of options.structures) {
     const structBytes = await entry.file.arrayBuffer();
-    bp.file(`structures/aln_struct/${entry.slug}.mcstructure`, structBytes);
+    bp.file(`structures/alnsp/${entry.slug}.mcstructure`, structBytes);
 
     let iconKey = "aln_struct_blueprint";
     if (entry.iconFile) {
@@ -434,14 +438,14 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
           format_version: "1.26.60",
           "minecraft:item": {
             description: {
-              identifier: `aln_struct:${entry.slug}`,
+              identifier: `alnsp:${entry.slug}`,
               menu_category: { category: "items" },
             },
             components: {
               "minecraft:max_stack_size": 64,
               "minecraft:icon": iconKey,
               "minecraft:display_name": {
-                value: `item.aln_struct:${entry.slug}.name`,
+                value: `item.alnsp:${entry.slug}.name`,
               },
             },
           },
@@ -451,7 +455,7 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
       )
     );
 
-    langLines.push(`item.aln_struct:${entry.slug}.name=§bStructure: ${entry.displayName}`);
+    langLines.push(`item.alnsp:${entry.slug}.name=§bStructure: ${entry.displayName}`);
   }
 
   rp.file(
