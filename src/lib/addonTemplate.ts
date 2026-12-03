@@ -95,6 +95,7 @@ export function toDisplayName(rawName: string): string {
 function buildMainJs(consumeInSurvival: boolean, includeEntities: boolean, namespace: string): string {
   return `import {
   world,
+  system,
   GameMode,
   StructureRotation,
   StructureSaveMode,
@@ -189,6 +190,33 @@ function consumeHeldItem(player) {
   }
 }
 
+function clearDroppedLootInBounds(dimension, origin, size) {
+  const center = {
+    x: origin.x + size.x / 2,
+    y: origin.y + size.y / 2,
+    z: origin.z + size.z / 2,
+  };
+  const radius = Math.ceil(Math.hypot(size.x, size.y, size.z) / 2) + 2;
+  const items = dimension.getEntities({
+    type: "minecraft:item",
+    location: center,
+    maxDistance: radius,
+  });
+  for (const item of items) {
+    const loc = item.location;
+    if (
+      loc.x >= origin.x - 1 &&
+      loc.x <= origin.x + size.x + 1 &&
+      loc.y >= origin.y - 1 &&
+      loc.y <= origin.y + size.y + 1 &&
+      loc.z >= origin.z - 1 &&
+      loc.z <= origin.z + size.z + 1
+    ) {
+      item.remove();
+    }
+  }
+}
+
 function undoLastPlacement(player) {
   const stack = undoHistory.get(player.id);
   if (!stack || stack.length === 0) {
@@ -202,6 +230,12 @@ function undoLastPlacement(player) {
     world.structureManager.place(entry.undoId, dimension, entry.origin, {
       includeBlocks: true,
       includeEntities: true,
+    });
+    clearDroppedLootInBounds(dimension, entry.origin, entry.size);
+    system.run(() => {
+      try {
+        clearDroppedLootInBounds(dimension, entry.origin, entry.size);
+      } catch {}
     });
     world.structureManager.delete(entry.undoId);
     player.playSound("random.pop");
@@ -265,6 +299,7 @@ function handleStructureUse(player, block, blockFace, structureId) {
         undoId,
         dimensionId: player.dimension.id,
         origin,
+        size: undoSpan,
         structureId,
       });
       while (stack.length > MAX_UNDO_HISTORY) {
