@@ -308,7 +308,7 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
       {
         format_version: 2,
         header: {
-          name: `${packName} BP`,
+          name: `${packName} BP (v1.0.0)`,
           description: `${description} by ${author}`,
           uuid: bpHeaderUuid,
           version: [1, 0, 0],
@@ -350,7 +350,7 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
       {
         format_version: 2,
         header: {
-          name: `${packName} RP`,
+          name: `${packName} RP (v1.0.0)`,
           description: `Resource pack for ${packName} by ${author}`,
           uuid: rpHeaderUuid,
           version: [1, 0, 0],
@@ -383,6 +383,10 @@ export async function generateMcaddon(options: AddonBuildOptions): Promise<Blob>
 
   // Script
   bp.file("scripts/main.js", buildMainJs(options.consumeInSurvival, options.includeEntities));
+  bp.file(
+    "scripts/lib/README.md",
+    `# ${packName} Scripts\n\nPlaces bundled .mcstructure files as custom aln_struct:* items with automatic N/E/S/W rotation, sneak particle preview, and per-player undo.\n`
+  );
 
   // Undo tool
   bp.file(
