@@ -79,18 +79,32 @@ export default function HomePage() {
     if (!file) return;
     const previewUrl = URL.createObjectURL(file);
     setStructures((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, iconFile: file, iconPreviewUrl: previewUrl } : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        if (item.iconPreviewUrl) URL.revokeObjectURL(item.iconPreviewUrl);
+        return { ...item, iconFile: file, iconPreviewUrl: previewUrl };
+      })
     );
   };
 
   const removeStructure = (id: string) => {
-    setStructures((prev) => prev.filter((item) => item.id !== id));
+    setStructures((prev) => {
+      const target = prev.find((item) => item.id === id);
+      if (target?.iconPreviewUrl) URL.revokeObjectURL(target.iconPreviewUrl);
+      return prev.filter((item) => item.id !== id);
+    });
+  };
+
+  const clearAllStructures = () => {
+    structures.forEach((item) => {
+      if (item.iconPreviewUrl) URL.revokeObjectURL(item.iconPreviewUrl);
+    });
+    setStructures([]);
   };
 
   const handlePackIconChange = (file: File | null) => {
     if (!file) return;
+    if (packIconPreview) URL.revokeObjectURL(packIconPreview);
     setPackIconFile(file);
     setPackIconPreview(URL.createObjectURL(file));
   };
@@ -341,7 +355,7 @@ export default function HomePage() {
                 {structures.length > 0 && (
                   <button
                     type="button"
-                    onClick={() => setStructures([])}
+                    onClick={clearAllStructures}
                     className="mc-btn-stone px-2.5 py-1 text-[11px] font-bold hover:text-rose-300"
                   >
                     Clear All
